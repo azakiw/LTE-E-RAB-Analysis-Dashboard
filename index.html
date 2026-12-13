@@ -37,8 +37,9 @@ table{width:100%;border-collapse:collapse;font-size:12px}th,td{text-align:left;b
 <div class="metric"><div class="label">Setup delay P99</div><div class="value" id="mP99">—</div><div class="hint">Seconds</div></div>
 <div class="metric"><div class="label">Cells with flagged events</div><div class="value" id="mCells">—</div><div class="hint">Based on event labels</div></div>
 </section>
+<section id="autoAnalysis" class="panel" style="margin:14px 0"><h2>Executive Summary & Telecom RCA Analysis</h2><div id="analysisBody"><p class="note">Upload a workbook to generate event analysis, RF evidence, hotspot ranking, root-cause hypotheses, validation steps and recommended actions.</p></div></section>
 <div class="tabs"><button class="active" data-tab="overview">Overview</button><button data-tab="calls">Call drill-down</button><button data-tab="quality">RF screening</button><button data-tab="validationTab">Data validation</button></div>
-<section id="overview" class="tabcontent"><section id="autoAnalysis" class="panel" style="margin:14px 0"><h2>Executive Summary & Telecom RCA Analysis</h2><div id="analysisBody"><p class="note">Upload a workbook to generate event analysis, RF evidence, hotspot ranking, root-cause hypotheses, validation steps and recommended actions.</p></div></section>
+<section id="overview" class="tabcontent">
 <div class="cols"><div class="panel"><h2>Release cause distribution</h2><div class="chartbox"><canvas id="causeChart"></canvas></div></div><div class="panel"><h2>Event category distribution</h2><div class="chartbox"><canvas id="eventChart"></canvas></div></div></div>
 <div class="cols"><div class="panel"><h2>Cell event ranking</h2><div class="tablewrap"><table id="cellTable"><thead><tr><th>Cell</th><th>Flagged records</th><th>Unique calls</th></tr></thead><tbody></tbody></table></div></div><div class="panel"><h2>Setup delay distribution</h2><div class="chartbox"><canvas id="delayChart"></canvas></div></div></div>
 </section>
