@@ -158,10 +158,10 @@ $("export").addEventListener("click",()=>{if(!normalized.length)return;const wb=
 
 // LTE Details analytics only
 let detailsRows=[],detailsHeaders=[];
-function dcol(rx){return detailsHeaders.find(h=>{const s=String(h).trim(),parts=s.split("|").map(x=>x.trim());return parts.some(p=>rx.test(p)||rx.test(p.replace(/__?\d+$/,""))||rx.test(p.replace(/_\d+$/,"")))||rx.test(s)})}
+function dcol(rx){return detailsHeaders.find(h=>{const s=String(h).trim(),parts=s.split("|").map(x=>x.trim()),norm=x=>x.toLowerCase().replace(/[^a-z0-9]/g,"");return parts.some(p=>rx.test(p)||rx.test(p.replace(/__?\d+$/,""))||rx.test(p.replace(/_\d+$/,""))||norm(p).includes(norm(rx.source).replace(/\^|\$|\\/g,"")))||rx.test(s)})}
 function dcount(vals,limit=12){const m=new Map();vals.forEach(v=>{if(v!=null&&String(v).trim()&&String(v)!=="—")m.set(String(v),(m.get(String(v))||0)+1)});return [...m.entries()].sort((a,b)=>b[1]-a[1]).slice(0,limit)}
 function dtable(id,items){$(id).querySelector("tbody").innerHTML=items.map(([a,b])=>"<tr><td>"+escapeHtml(a)+"</td><td>"+b+"</td></tr>").join("")||"<tr><td colspan=2>No populated values</td></tr>"}
-function dn(v){if(v==null||String(v).trim()==="")return null;let n=Number(String(v).replace(/,/g,""));return Number.isFinite(n)?n:null}
+function dn(v){if(v==null||String(v).trim()==="")return null;let t=String(v).replace(/[\u00a0\s]/g,"").replace(/,/g,"");let m=t.match(/[+-]?(?:\d+\.?\d*|\.\d+)/);if(!m)return null;let n=Number(m[0]);return Number.isFinite(n)?n:null}
 function dc(id,labels,data,axis="x"){if(charts[id])charts[id].destroy();charts[id]=new Chart($(id),{type:"bar",data:{labels,datasets:[{label:"Records",data,backgroundColor:"#2563eb"}]},options:{responsive:true,maintainAspectRatio:false,indexAxis:axis,plugins:{legend:{display:false}},scales:{x:{ticks:{autoSkip:true,maxTicksLimit:14}},y:{beginAtZero:true,ticks:{precision:0}}}}})}
 function dm(l,v){return '<div class="metric"><div class="label">'+l+'</div><div class="value">'+v+'</div></div>'}
 function dp(a,p){if(!a.length)return null;a.sort((x,y)=>x-y);return a[Math.round((a.length-1)*p)]}
