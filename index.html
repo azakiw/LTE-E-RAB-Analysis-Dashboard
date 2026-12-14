@@ -66,22 +66,28 @@ function drawAbnormalMaps(){const lookup=locationLookup();if(!lookup.size)return
 const er=[];const c=findCol(["Cell on E-RAB Setup Request","Cell on E-RAB Release","Cell"]);const flag=findCol(["E-RAB Setup Abnormal","E-RAB Release Abnormal"]);const cause=findCol(["E-RAB Setup Cause","E-RAB Release Cause"]);const agg=new Map();rows.forEach(r=>{let cell=c?String(r[c]||"").trim():"";if(!cell)return;let abnormal=(flag&&/abnormal|fail|lost|true|yes/i.test(String(r[flag])))||(!flag&&cause&&/fail|abnormal|reject|radio connection/i.test(String(r[cause])));if(abnormal){agg.set(cell,(agg.get(cell)||0)+1)}});agg.forEach((n,k)=>er.push({key:k,category:"E-RAB abnormal",count:n}));makeLocationMap("erabLocationMap",er);
 const mo=[];const sc=mobCol(["Source Cell"]),tc=mobCol(["Target Cell"]),rc=mobCol(["Handover Result"]),pr=mobCol(["Handover Preparation Failure Cause"]),sr=mobCol(["Source Cell RSRP(dBm)"]),sin=mobCol(["UL SINR on Handover (dB)"]);const ma=new Map();mobilityRows.forEach(r=>{let failed=(rc&&/fail|unsuccess|reject|cancel/i.test(String(r[rc])))||(pr&&String(r[pr]).trim()!=="");let weak=(sr&&num(r[sr])!==null&&num(r[sr])<=-110)||(sin&&num(r[sin])!==null&&num(r[sin])<0);if(failed||weak)[sc,tc].filter(Boolean).forEach(col=>{let k=String(r[col]||"").trim();if(k)ma.set(k,(ma.get(k)||0)+1)})});ma.forEach((n,k)=>mo.push({key:k,category:"Mobility failure/weak RF candidate",count:n}));makeLocationMap("mobilityLocationMap",mo);
 const de=[];const ac=dcol(/^Access Cell$/i),ab=dcol(/^Abnormal$/i),rp=dcol(/UL RSRP on Access/i),sn=dcol(/UL SINR on Access/i),dl=dcol(/^Access Delay \(s\)$/i);const da=new Map();detailsRows.forEach(r=>{let bad=(ab&&/abnormal|fail|true|yes/i.test(String(r[ab])))||(rp&&dn(r[rp])!==null&&dn(r[rp])<=-110)||(sn&&dn(r[sn])!==null&&dn(r[sn])<0)||(dl&&dn(r[dl])!==null&&dn(r[dl])>1);if(bad&&ac){let k=String(r[ac]||"").trim();if(k)da.set(k,(da.get(k)||0)+1)}});da.forEach((n,k)=>de.push({key:k,category:"LTE Details anomaly candidate",count:n}));makeLocationMap("detailsLocationMap",de)}
-function resetDashboardData(){if(!confirm("Reset all loaded E-RAB, Mobility and LTE Details datasets and dashboard results? The saved Location Reference will be kept."))return;
-Object.values(charts).forEach(ch=>{try{ch.destroy()}catch(e){}});charts={};
-rows=[];headers=[];fileName="";validationIssues=[];normalized=[];
-mobilityRows=[];mobilityHeaders=[];mobilityFileName="";
-detailsRows=[];detailsHeaders=[];detailsFileName="";
-$("file").value="";$("mobilityFile").value="";$("detailsFile").value="";
-$("filename").textContent="No workbook loaded";$("loadstatus").textContent="Dashboard reset. Upload a workbook to start.";
-$("validation").style.display="none";$("validation").innerHTML="";
-["mRecords","mCalls","mSetup","mLost","mRelease","mSetupHint","mLostHint","mReleaseHint"].forEach(id=>{if($(id))$(id).textContent="—"});
-["setupTable","lostTable","releaseTable","delayTable","cellTable","causeTable","callsTable"].forEach(id=>{if($(id)&&$(id).querySelector("tbody"))$(id).querySelector("tbody").innerHTML="";});
-$("mobilityFilename").textContent="No Mobility workbook loaded";$("mobilityStatus").textContent="Upload Mobility workbook to populate this analysis.";
-$("detailsFilename").textContent="No LTE Details workbook loaded";$("detailsStatus").textContent="Upload cleaned LTE Details workbook.";
-["mobilitySummary","mobilityRca","mobilityFindings","detailsMetrics","detailsAnomalyTable","reestMetrics","reestTable","detailsTable","crossCorrelation"].forEach(id=>{if($(id)){if($(id).querySelector("tbody"))$(id).querySelector("tbody").innerHTML="";else $(id).innerHTML=""}});
-["erabLocationMap","mobilityLocationMap","detailsLocationMap"].forEach(id=>{const el=$(id);if(el){if(abnormalMaps[id]){abnormalMaps[id].remove();delete abnormalMaps[id]}el.textContent="Dashboard reset. Location Reference retained."; }});
-$("export").disabled=true;
-if(locationReferenceRows.length)updateLocationRefStatus("Reference retained: "+locationReferenceName+" · "+locationReferenceRows.length+" rows (browser storage)");
+function resetDashboardData(){
+ if(!confirm("Reset all loaded E-RAB, Mobility and LTE Details datasets and dashboard results? The saved Location Reference will be kept."))return;
+ Object.values(charts).forEach(ch=>{try{ch.destroy()}catch(e){}});charts={};
+ rows=[];headers=[];fileName="";validationIssues=[];normalized=[];
+ mobilityRows=[];mobilityHeaders=[];mobilityFileName="";
+ detailsRows=[];detailsHeaders=[];detailsFileName="";
+ $("file").value="";$("mobilityFile").value="";$("detailsFile").value="";
+ $("filename").textContent="No workbook loaded";$("loadstatus").textContent="Dashboard reset. Upload a workbook to start.";
+ $("validation").style.display="none";$("validation").innerHTML="";$("validationDetails").textContent="No workbook loaded.";
+ document.querySelectorAll("table tbody").forEach(tb=>tb.innerHTML="");
+ document.querySelectorAll(".metric .value").forEach(el=>el.textContent="—");
+ ["mRecords","mCalls","mSetup","mLost","mRelease","mP95","mP99","mCells","mSetupHint","mLostHint","mReleaseHint"].forEach(id=>{if($(id))$(id).textContent="—"});
+ $("analysisBody").innerHTML='<p class="note">Upload a workbook to generate event analysis, RF evidence, hotspot ranking, root-cause hypotheses, validation steps and recommended actions.</p>';
+ $("rfSummary").textContent="Upload a workbook to calculate screening.";
+ $("mobilitySummary").innerHTML="";$("mobilityRca").querySelector("tbody").innerHTML="";$("mobilityFindings").innerHTML="";
+ $("mobilityFilename").textContent="No Mobility workbook loaded";$("mobilityStatus").textContent="Upload Mobility workbook to populate this analysis.";
+ $("detailsFilename").textContent="No LTE Details workbook loaded";$("detailsStatus").textContent="Upload cleaned LTE Details workbook.";
+ ["detailsMetrics","detailsAnomalyTable","reestMetrics","reestTable","detailsCellTable","detailsCauseTable","crossCorrMetrics","crossCorrTable","crossEventSummary"].forEach(id=>{if($(id)){if($(id).querySelector("tbody"))$(id).querySelector("tbody").innerHTML="";else $(id).innerHTML="";}});
+ document.querySelectorAll("canvas").forEach(c=>{try{const ctx=c.getContext("2d");if(ctx)ctx.clearRect(0,0,c.width,c.height)}catch(e){}});
+ ["erabLocationMap","mobilityLocationMap","detailsLocationMap"].forEach(id=>{const el=$(id);if(el){if(abnormalMaps[id]){try{abnormalMaps[id].remove()}catch(e){}delete abnormalMaps[id]}el.innerHTML="Dashboard reset. Location Reference retained."; }});
+ $("export").disabled=true;
+ if(locationReferenceRows.length)updateLocationRefStatus("Reference retained: "+locationReferenceName+" · "+locationReferenceRows.length+" rows (browser storage)");
 }
 $("resetDashboard").addEventListener("click",resetDashboardData);
 let rows=[],headers=[],charts={},fileName="",validationIssues=[],normalized=[];
