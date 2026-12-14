@@ -72,20 +72,25 @@ function makeLocationMap(id,points){
  if(abnormalMaps[id]){try{abnormalMaps[id].remove()}catch(e){}delete abnormalMaps[id]}
  if(!locationReferenceRows.length){el.innerHTML="Upload Location Reference to display map.";return}
  if(!window.L){el.innerHTML="Leaflet map library unavailable; check network/CDN.";return}
- const look=locationLookup();
- if(!look.size){el.innerHTML="Reference loaded, but key/Latitude/Longitude columns were not recognized.";return}
- const matches=[];const refKeys=[...look.entries()];points.forEach(p=>{const raw=String(p.key??"").trim(),k=normKey(raw);let hit=look.get(k),matched="";if(!hit){/* Event cell strings embed site ID and site name with RAT/cell suffixes. Prefer the longest reference key occurring inside the event identifier, then require unique coordinates. */const candidates=refKeys.filter(([rk])=>rk&&k.includes(rk)).sort((a,b)=>b[0].length-a[0].length);for(const [rk,v] of candidates){const same=candidates.filter(([q,w])=>q.length===rk.length&&w.lat===v.lat&&w.lon===v.lon);if(same.length){hit=v;matched=rk;break}}}if(hit)matches.push({...hit,...p,matchedKey:raw,matchedReferenceKey:matched})});
- const all=[...look.values()],center=all.length?[all[0].lat,all[0].lon]:[0,0];
- el.innerHTML="";
- const map=L.map(el,{preferCanvas:true}).setView(center,all.length?10:2);
- L.tileLayer("https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png",{attribution:"© OpenStreetMap",maxZoom:19}).addTo(map);
- const bounds=[];
- // Show coordinate reference locations in muted blue so the basemap remains useful even when no abnormal key matches.
- all.forEach(p=>{L.circleMarker([p.lat,p.lon],{radius:4,color:"#2563eb",fillColor:"#60a5fa",fillOpacity:.45,weight:1}).bindPopup(escapeHtml(p.label||"Location reference")).addTo(map);bounds.push([p.lat,p.lon])});
- matches.forEach(p=>{L.circleMarker([p.lat,p.lon],{radius:9,color:"#b91c1c",fillColor:"#ef4444",fillOpacity:.9,weight:2}).bindPopup("<b>"+escapeHtml(p.label||p.key)+"</b><br>"+escapeHtml(p.category||"Abnormal candidate")+"<br>Records: "+(p.count||1)).addTo(map);bounds.push([p.lat,p.lon])});
- if(bounds.length)map.fitBounds(bounds,{padding:[24,24],maxZoom:13});
- abnormalMaps[id]=map;
- if(!matches.length){const note=L.control({position:"topright"});note.onAdd=()=>{const d=L.DomUtil.create("div","leaflet-control");d.style.cssText="background:white;padding:7px 10px;border-radius:6px;box-shadow:0 1px 5px #777";d.textContent="No abnormal identifiers matched; blue dots = reference locations";return d};note.addTo(map)}
+ const look=locationLookup(),ref=[...look.entries()],matchesBySite=new Map();
+ const matchRef=raw=>{
+  const k=normKey(raw);if(!k)return null;
+  if(look.has(k))return look.get(k);
+  // Match independently against SITE_ID and SITE_NAME keys. The event identifier
+  // contains vendor prefixes and RAT/cell suffixes, so SITE_ID_NAME is not always contiguous.
+  const cand=ref.filter(([rk])=>rk.length>=5&&(k.includes(rk)||rk.includes(k))).sort((a,b)=>b[0].length-a[0].length);
+  if(!cand.length)return null;
+  const bestLen=cand[0][0].length,top=cand.filter(([rk])=>rk.length===bestLen);
+  const unique=new Map(top.map(([rk,v])=>[v.siteId||v.siteName||rk,v]));
+  return unique.size===1?top[0][1]:null;
+ };
+ points.forEach(p=>{const hit=matchRef(p.key);if(!hit)return;const site=hit.siteId||hit.siteName||hit.label,old=matchesBySite.get(site)||{...hit,count:0,categories:new Set(),keys:[]};old.count+=Number(p.count)||1;old.categories.add(p.category||"Abnormal");old.keys.push(p.key);matchesBySite.set(site,old)});
+ const matches=[...matchesBySite.values()],all=[...new Map(ref.map(([k,v])=>[v.siteId||v.siteName||k,v])).values()],center=all.length?[all[0].lat,all[0].lon]:[0,0];
+ el.innerHTML="";const map=L.map(el,{preferCanvas:true}).setView(center,all.length?10:2);L.tileLayer("https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png",{attribution:"© OpenStreetMap",maxZoom:19}).addTo(map);const bounds=[];
+ all.forEach(p=>{L.circleMarker([p.lat,p.lon],{radius:3,color:"#2563eb",fillColor:"#60a5fa",fillOpacity:.25,weight:1}).bindPopup(escapeHtml(p.label||"Reference")).addTo(map);bounds.push([p.lat,p.lon])});
+ matches.forEach(p=>{L.circleMarker([p.lat,p.lon],{radius:10,color:"#991b1b",fillColor:"#ef4444",fillOpacity:1,weight:3}).bindPopup("<b>"+escapeHtml(p.siteName||p.label)+"</b><br>"+escapeHtml([...p.categories].join(", "))+"<br>Abnormal records: "+p.count).addTo(map);bounds.push([p.lat,p.lon])});
+ if(bounds.length)map.fitBounds(bounds,{padding:[24,24],maxZoom:13});abnormalMaps[id]=map;
+ const note=L.control({position:"topright"});note.onAdd=()=>{const d=L.DomUtil.create("div","leaflet-control");d.style.cssText="background:white;padding:7px 10px;border-radius:6px;box-shadow:0 1px 5px #777";d.textContent=matches.length?("Abnormal sites matched: "+matches.length+" · red = abnormal, blue = reference"):("No abnormal identifiers matched; "+points.length+" candidates evaluated");return d};note.addTo(map);
  requestAnimationFrame(()=>map.invalidateSize());setTimeout(()=>map.invalidateSize(),250)
 }
 function drawAbnormalMaps(){
