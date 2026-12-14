@@ -74,7 +74,7 @@ function makeLocationMap(id,points){
  if(!window.L){el.innerHTML="Leaflet map library unavailable; check network/CDN.";return}
  const look=locationLookup();
  if(!look.size){el.innerHTML="Reference loaded, but key/Latitude/Longitude columns were not recognized.";return}
- const matches=[];points.forEach(p=>{const raw=String(p.key??"").trim(),k=normKey(raw);let hit=look.get(k);if(!hit){const candidates=[...look.entries()].filter(([rk,v])=>rk&&k&&(rk.includes(k)||k.includes(rk)));if(candidates.length===1)hit=candidates[0][1]}if(hit)matches.push({...hit,...p,matchedKey:raw})});
+ const matches=[];const refKeys=[...look.entries()];points.forEach(p=>{const raw=String(p.key??"").trim(),k=normKey(raw);let hit=look.get(k),matched="";if(!hit){/* Event cell strings embed site ID and site name with RAT/cell suffixes. Prefer the longest reference key occurring inside the event identifier, then require unique coordinates. */const candidates=refKeys.filter(([rk])=>rk&&k.includes(rk)).sort((a,b)=>b[0].length-a[0].length);for(const [rk,v] of candidates){const same=candidates.filter(([q,w])=>q.length===rk.length&&w.lat===v.lat&&w.lon===v.lon);if(same.length){hit=v;matched=rk;break}}}if(hit)matches.push({...hit,...p,matchedKey:raw,matchedReferenceKey:matched})});
  const all=[...look.values()],center=all.length?[all[0].lat,all[0].lon]:[0,0];
  el.innerHTML="";
  const map=L.map(el,{preferCanvas:true}).setView(center,all.length?10:2);
